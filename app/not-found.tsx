@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { pageMeta } from "@/lib/metadata";
 export const metadata: Metadata = pageMeta(
-  "Page not found",
+  "404 - Page not found | NoteHub",
   "This NoteHub page does not exist.",
   "/404",
 );
