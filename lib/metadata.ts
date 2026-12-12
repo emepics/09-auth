@@ -12,6 +12,7 @@ export function pageMeta(
   return {
     title,
     description,
+    alternates: { canonical: new URL(path, base) },
     openGraph: {
       title,
       description,
