@@ -3,23 +3,35 @@ import css from "./NoteForm.module.css";
 import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNoteStore } from "@/lib/store/noteStore";
-import type { NoteTag } from "@/types/note";
+import { useSyncExternalStore } from "react";
+import type { NoteTag, NoteDraft } from "@/types/note";
 import { createNote } from "@/lib/api/clientApi";
 export default function NoteForm() {
   const { draft, setDraft, clearDraft } = useNoteStore();
+  const hydrated = useSyncExternalStore(
+    (notify) => useNoteStore.persist?.onFinishHydration(notify) ?? (() => {}),
+    () => useNoteStore.persist?.hasHydrated() ?? true,
+    () => false,
+  );
   const router = useRouter();
   const client = useQueryClient();
   const save = useMutation({
-    mutationFn: createNote,
+    mutationFn: (note: NoteDraft) => createNote(note),
     onSuccess: () => {
       clearDraft();
       client.invalidateQueries({ queryKey: ["notes"] });
       router.push("/notes/filter/all");
     },
   });
+  if (!hydrated) return <p>Loading, please wait...</p>;
   function formAction(data: FormData) {
     const title = String(data.get("title") ?? "").trim();
-    if (title.length >= 3) save.mutate({ ...draft, title });
+    if (title.length < 3) return;
+    save.mutate({
+      title,
+      content: String(data.get("content") ?? ""),
+      tag: data.get("tag") as NoteTag,
+    });
   }
   return (
     <form action={formAction} className={css.form}>
@@ -32,7 +44,7 @@ export default function NoteForm() {
           required
           minLength={3}
           maxLength={50}
-          value={draft.title}
+          defaultValue={draft.title}
           onChange={(e) => setDraft({ title: e.target.value })}
           className={css.input}
         />
@@ -43,7 +55,7 @@ export default function NoteForm() {
           id="content"
           name="content"
           maxLength={500}
-          value={draft.content}
+          defaultValue={draft.content}
           onChange={(e) => setDraft({ content: e.target.value })}
           rows={8}
           className={css.textarea}
@@ -55,7 +67,7 @@ export default function NoteForm() {
           id="tag"
           name="tag"
           required
-          value={draft.tag}
+          defaultValue={draft.tag}
           onChange={(e) => setDraft({ tag: e.target.value as NoteTag })}
           className={css.select}
         >
